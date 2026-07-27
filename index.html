@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Photo Editor</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1e1e24;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .editor-container {
+            background: #2b2b36;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+        input[type="file"] {
+            margin-bottom: 15px;
+            color: #fff;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+            border: 2px dashed #4a4a5e;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            background: #111;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .controls button {
+            background-color: #ff4757;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .controls button:hover {
+            background-color: #ff6b81;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="editor-container">
+        <h2>Mini Photo Editor</h2>
+        <input type="file" id="upload" accept="image/*">
+        <br>
+        <canvas id="canvas"></canvas>
+        <div class="controls">
+            <button id="grayscaleBtn">Grayscale</button>
+            <button id="resetBtn">Reset</button>
+            <button id="downloadBtn">Download</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const upload = document.getElementById('upload');
+        const grayscaleBtn = document.getElementById('grayscaleBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        let img = new Image();
+        let originalImageData = null;
+
+        // इमेज अपलोड होने पर हैंडल करना
+        upload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    img.src = event.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // इमेज लोड होने के बाद कैनवास पर ड्रा करना
+        img.onload = function() {
+            canvas.width = img.width;
+            canvas.height = img.height;
+            ctx.drawImage(img, 0, 0);
+            originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        };
+
+        // ग्रेस्केल फिल्टर लगाना
+        grayscaleBtn.addEventListener('click', () => {
+            if (!originalImageData) {
+                alert('कृपया पहले कोई फोटो अपलोड करें!');
+                return;
+            }
+            let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            let data = imageData.data;
+            for (let i = 0; i < data.length; i += 4) {
+                let avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                data[i] = avg;     
+                data[i + 1] = avg; 
+                data[i + 2] = avg; 
+            }
+            ctx.putImageData(imageData, 0, 0);
+        });
+
+        // रिसेट करना
+        resetBtn.addEventListener('click', () => {
+            if (!originalImageData) return;
+            ctx.putImageData(originalImageData, 0, 0);
+        });
+
+        // डाउनलोड करना
+        downloadBtn.addEventListener('click', () => {
+            if (!originalImageData) {
+                alert('डाउनलोड करने के लिए पहले फोटो अपलोड करें!');
+                return;
+            }
+            const link = document.createElement('a');
+            link.download = 'edited-image.png';
+            link.href = canvas.toDataURL('image/png');
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+    </script>
+</body>
+</html>
+
