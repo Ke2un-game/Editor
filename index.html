@@ -3,141 +3,151 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mini Photo Editor</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #1e1e24;
-            color: #ffffff;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-        }
-        .editor-container {
-            background: #2b2b36;
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-            text-align: center;
-            max-width: 500px;
-            width: 90%;
-        }
-        input[type="file"] {
-            margin-bottom: 15px;
-            color: #fff;
-        }
-        canvas {
-            max-width: 100%;
-            height: auto;
-            border: 2px dashed #4a4a5e;
-            border-radius: 8px;
-            margin-bottom: 15px;
-            background: #111;
-            display: block;
-            margin-left: auto;
-            margin-right: auto;
-        }
-        .controls button {
-            background-color: #ff4757;
-            color: white;
-            border: none;
-            padding: 10px 15px;
-            margin: 5px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-weight: bold;
-        }
-        .controls button:hover {
-            background-color: #ff6b81;
-        }
-    </style>
+    <title>Advanced Web Image Editor</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <div class="editor-container">
-        <h2>Mini Photo Editor</h2>
-        <input type="file" id="upload" accept="image/*">
-        <br>
-        <canvas id="canvas"></canvas>
-        <div class="controls">
-            <button id="grayscaleBtn">Grayscale</button>
-            <button id="resetBtn">Reset</button>
-            <button id="downloadBtn">Download</button>
-        </div>
-    </div>
-
-    <script>
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
-        const upload = document.getElementById('upload');
-        const grayscaleBtn = document.getElementById('grayscaleBtn');
-        const resetBtn = document.getElementById('resetBtn');
-        const downloadBtn = document.getElementById('downloadBtn');
-
-        let img = new Image();
-        let originalImageData = null;
-
-        // इमेज अपलोड होने पर हैंडल करना
-        upload.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(event) {
-                    img.src = event.target.result;
-                }
-                reader.readAsDataURL(file);
-            }
-        });
-
-        // इमेज लोड होने के बाद कैनवास पर ड्रा करना
-        img.onload = function() {
-            canvas.width = img.width;
-            canvas.height = img.height;
-            ctx.drawImage(img, 0, 0);
-            originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        };
-
-        // ग्रेस्केल फिल्टर लगाना
-        grayscaleBtn.addEventListener('click', () => {
-            if (!originalImageData) {
-                alert('कृपया पहले कोई फोटो अपलोड करें!');
-                return;
-            }
-            let imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            let data = imageData.data;
-            for (let i = 0; i < data.length; i += 4) {
-                let avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
-                data[i] = avg;     
-                data[i + 1] = avg; 
-                data[i + 2] = avg; 
-            }
-            ctx.putImageData(imageData, 0, 0);
-        });
-
-        // रिसेट करना
-        resetBtn.addEventListener('click', () => {
-            if (!originalImageData) return;
-            ctx.putImageData(originalImageData, 0, 0);
-        });
-
-        // डाउनलोड करना
-        downloadBtn.addEventListener('click', () => {
-            if (!originalImageData) {
-                alert('डाउनलोड करने के लिए पहले फोटो अपलोड करें!');
-                return;
-            }
-            const link = document.createElement('a');
-            link.download = 'edited-image.png';
-            link.href = canvas.toDataURL('image/png');
+    <header>
+        <h1>Photo Editor Pro</h1>
+        <div id="action-buttons" class="hidden" style="display: flex; gap: 10px; align-items: center;">
+            <!-- Reset Zoom Button -->
+            <button id="reset-view-btn" class="btn btn-secondary hidden" style="background-color: #fee2e2; color: #dc2626; border-color: #fca5a5;">
+                🔄 Reset Zoom
+            </button>
             
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        });
-    </script>
-</body>
-</html>
+            <label class="btn btn-secondary" style="cursor: pointer;">
+                Change Image <input type="file" id="file-input-alt" accept="image/*" class="hidden">
+            </label>
+            <button class="btn" id="save-btn">Save Image</button>
+        </div>
+    </header>
 
+    <main>
+        <div id="upload-container" class="upload-screen">
+            <div class="upload-box">
+                <p>Select an image to start editing</p>
+                <label class="btn" style="cursor: pointer;">
+                    Upload Image <input type="file" id="file-input" accept="image/*" class="hidden">
+                </label>
+            </div>
+        </div>
+
+        <div id="canvas-container" class="canvas-container hidden">
+            <canvas id="imageCanvas"></canvas>
+        </div>
+    </main>
+
+    <footer id="editor-footer" class="hidden">
+        <div id="panel-adjust" class="tools-content active">
+            <div class="control-group">
+                <label>Brightness <span id="val-brightness">100</span>%</label>
+                <input type="range" id="brightness" min="0" max="200" value="100">
+            </div>
+            <div class="control-group">
+                <label>Contrast <span id="val-contrast">100</span>%</label>
+                <input type="range" id="contrast" min="0" max="200" value="100">
+            </div>
+            <div class="control-group">
+                <label>Saturation <span id="val-saturation">100</span>%</label>
+                <input type="range" id="saturation" min="0" max="200" value="100">
+            </div>
+            <button class="btn btn-secondary" id="reset-adjust">Reset</button>
+        </div>
+
+        <div id="panel-filters" class="tools-content">
+            <button class="filter-btn active-filter" onclick="applyFilter('none')">None</button>
+            <button class="filter-btn" onclick="applyFilter('grayscale')">Grayscale</button>
+            <button class="filter-btn" onclick="applyFilter('sepia')">Sepia</button>
+            <button class="filter-btn" onclick="applyFilter('invert')">Invert</button>
+            <button class="filter-btn" onclick="applyFilter('blur')">Blur</button>
+        </div>
+
+        <div id="panel-framing" class="tools-content">
+            <button class="btn btn-secondary" onclick="rotateImage()">Rotate 90°</button>
+            <button class="btn btn-secondary" onclick="flipImage('h')">Flip Horizontal</button>
+            <button class="btn btn-secondary" onclick="flipImage('v')">Flip Vertical</button>
+            <button class="btn btn-secondary" onclick="cropImageAspect('1:1')">Square (1:1)</button>
+            <button class="btn btn-secondary" onclick="cropImageAspect('16:9')">16:9</button>
+            <button class="btn btn-secondary" onclick="cropImageAspect('9:16')">Story (9:16)</button>
+            <button class="btn btn-secondary" onclick="cropImageAspect('3:4')">3:4</button>
+            <button class="btn btn-secondary" onclick="cropImageAspect('4:3')">4:3</button>
+            <button class="btn btn-secondary" onclick="cropImageAspect('3:2')">3:2</button>
+            <button class="btn btn-secondary" onclick="cropImageAspect('2:3')">2:3</button>
+            <button class="btn btn-secondary" onclick="cropImageAspect('7:5')">7:5</button>
+            <button class="btn btn-secondary" onclick="cropImageAspect('5:7')">5:7</button>
+            <button class="btn btn-secondary" onclick="cropImageAspect('reset')">Original</button>
+        </div>
+
+        <div id="panel-text" class="tools-content">
+            <div class="doodle-controls">
+                <input type="text" id="text-input" placeholder="Type text here..." style="padding: 6px; border-radius: 4px; border: 1px solid #ccc;">
+                <label>Color: <input type="color" id="text-color" value="#ffffff"></label>
+                <div style="display: flex; align-items: center; gap: 5px;">
+                    <label>Size:</label>
+                    <button class="btn btn-secondary" id="text-size-minus" style="padding: 2px 8px;">-</button>
+                    <input type="number" id="text-size-input" value="40" min="8" max="500" style="width: 50px; text-align: center; padding: 4px; border-radius: 4px; border: 1px solid #ccc;">
+                    <button class="btn btn-secondary" id="text-size-plus" style="padding: 2px 8px;">+</button>
+                </div>
+                <button class="btn" id="add-text-btn">Add Text</button>
+                <button class="btn btn-secondary" id="update-text-btn">Update</button>
+                <button class="btn" style="background: #dc2626;" id="delete-text-btn">Delete</button>
+            </div>
+        </div>
+        <div id="panel-doodle" class="tools-content">
+            <div class="doodle-controls" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <label style="cursor: pointer; font-weight: bold; color: #2563eb;">
+                    <input type="radio" name="doodle-tool" id="doodle-toggle"> Draw ✏️
+                </label>
+                <label style="cursor: pointer; font-weight: bold; color: #dc2626;">
+                    <input type="radio" name="doodle-tool" id="eraser-toggle"> Erase 🧽
+                </label>
+                
+                <!-- NEW: Brush Style Dropdown -->
+                <label>Style: 
+                    <select id="brush-type-select" style="padding: 2px; border-radius: 4px; border: 1px solid #ccc;">
+                        <option value="normal">Normal Pen</option>
+                        <option value="marker">Highlighter</option>
+                        <option value="neon">Neon Magic</option>
+                        <option value="glow">Glow Pen</option>
+                        <option value="dashed">Dashed Line</option>
+                        <option value="dotted">Dotted Dots</option>
+                        <option value="square">Flat Brush</option>
+                        <option value="double">Double Line</option>
+                        <option value="shadow">Shadow Pen</option>
+                    </select>
+                </label>
+
+                <!-- Color & Eyedropper Button -->
+                <div style="display: flex; align-items: center; gap: 2px;">
+                    <label>Color: <input type="color" id="doodle-color" value="#ff0000"></label>
+                    <button class="btn btn-secondary" id="color-picker-btn" style="padding: 2px 6px; font-size: 0.8rem;" title="Pick color">💉</button>
+                </div>
+
+                <!-- Size Slider & Number Display -->
+                <div style="display: flex; align-items: center; gap: 2px;">
+                    <label>Size: <span id="val-doodle-size" style="font-weight: bold; color: #2563eb; display: inline-block; width: 22px;">5</span></label>
+                    <input type="range" id="doodle-size" min="1" max="100" value="5" style="width: 70px;">
+                </div>
+                
+                <!-- Undo/Redo -->
+                <div style="display: flex; gap: 5px;">
+                    <button class="btn btn-secondary" id="undo-btn" style="padding: 4px 10px;" title="Undo">↩️</button>
+                    <button class="btn btn-secondary" id="redo-btn" style="padding: 4px 10px;" title="Redo">↪️</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-nav">
+            <button class="nav-item active" onclick="switchPanel('adjust', event)"><span>🎛️</span>Adjust</button>
+            <button class="nav-item" onclick="switchPanel('filters', event)"><span>🎨</span>Filters</button>
+            <button class="nav-item" onclick="switchPanel('framing', event)"><span>📐</span>Framing</button>
+            <button class="nav-item" onclick="switchPanel('text', event)"><span>✍️</span>Text</button>
+            <button class="nav-item" onclick="switchPanel('doodle', event)"><span>✏️</span>Doodle</button>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+                                                                                 </html>
+                
